@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HW7｜重力測站計算 8-2</title>
+<meta name="description" content="HW7 作業 8-2：重力測站的理論重力、自由空氣修正、布格修正與重力異常計算說明。">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Noto+Serif+TC:wght@400;600;700;900&display=swap');
+
+  :root{
+    --paper:#fffbf1;
+    --ink:#2e3d3a;
+    --ink-soft:#5a6d68;
+    --blue:#6fa8bf;
+    --blue-soft:#a9cdd8;
+    --teal:#7fb5a3;
+    --sage:#9dbb8f;
+    --blush:#dfa3a8;
+    --butter:#eecf8a;
+    --lavender:#a8a4cf;
+    --card:rgba(255,255,255,.82);
+    --shadow:0 10px 30px rgba(88,104,86,.14), 0 2px 8px rgba(88,104,86,.08);
+    --wobble:255px 18px 225px 18px/18px 225px 18px 255px;
+    --wobble2:18px 225px 18px 255px/255px 18px 225px 18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    color:var(--ink);
+    font-family:"Noto Serif TC","Songti TC",serif;
+    line-height:1.75;
+    background-color:var(--paper);
+    /* 紙紋 */
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.40 0 0 0 0 0.30 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+    overflow-x:hidden;
+  }
+  /* 水彩暈染色塊 */
+  .wash{position:fixed;border-radius:50%;filter:blur(45px);opacity:.5;pointer-events:none;z-index:0}
+  .wash.w1{width:480px;height:480px;background:radial-gradient(circle,#a9cdd8 0%,transparent 70%);top:-140px;left:-120px}
+  .wash.w2{width:420px;height:420px;background:radial-gradient(circle,#cfe3c3 0%,transparent 70%);top:18%;right:-160px}
+  .wash.w3{width:460px;height:460px;background:radial-gradient(circle,#f3dfae 0%,transparent 70%);top:52%;left:-180px}
+  .wash.w4{width:400px;height:400px;background:radial-gradient(circle,#e5c3cb 0%,transparent 70%);bottom:-120px;right:-100px}
+
+  .wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 20px 70px}
+
+  /* ---------- 頁首 ---------- */
+  header{
+    margin-top:34px;padding:46px 34px 38px;text-align:center;
+    background:
+      radial-gradient(ellipse 90% 70% at 18% 8%, rgba(169,205,216,.55), transparent 60%),
+      radial-gradient(ellipse 80% 70% at 88% 90%, rgba(238,207,138,.55), transparent 60%),
+      linear-gradient(135deg, rgba(255,255,255,.9), rgba(255,255,255,.55));
+    border:2.5px solid rgba(111,168,191,.45);
+    border-radius:var(--wobble);
+    box-shadow:var(--shadow);
+    position:relative;
+  }
+  .hand{font-family:"Caveat","Noto Serif TC",cursive}
+  .kicker{letter-spacing:.35em;font-size:.82rem;color:var(--blue);font-weight:700;margin:0 0 6px}
+  h1{font-size:clamp(2rem,5vw,3.2rem);margin:0;font-weight:900;line-height:1.25}
+  h1 .en{font-family:"Caveat",cursive;color:var(--blue);font-size:1.15em}
+  .brush-line{width:min(420px,80%);height:12px;margin:14px auto 4px;display:block}
+  header p.sub{max-width:640px;margin:10px auto 0;color:var(--ink-soft);font-size:1.05rem}
+  .badge{
+    display:inline-block;margin-top:18px;padding:6px 22px;font-weight:700;font-size:.95rem;
+    background:linear-gradient(120deg,rgba(169,205,216,.65),rgba(157,187,143,.55));
+    border-radius:var(--wobble2);border:2px solid rgba(111,168,191,.35);
+  }
+
+  /* ---------- 導覽 ---------- */
+  nav{
+    display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:26px 0 6px;
+  }
+  nav a{
+    color:var(--ink);text-decoration:none;font-weight:700;font-size:.95rem;
+    padding:7px 20px;background:var(--card);border:2px solid rgba(95,125,110,.3);
+    border-radius:var(--wobble);box-shadow:0 4px 12px rgba(88,104,86,.10);
+    transition:transform .18s ease, background .18s ease;
+  }
+  nav a:hover{transform:translateY(-3px) rotate(-1deg);background:rgba(238,207,138,.45)}
+
+  /* ---------- 區塊卡片 ---------- */
+  section{
+    margin-top:38px;padding:34px 36px;
+    background:var(--card);
+    border:2.5px solid rgba(95,125,110,.28);
+    border-radius:var(--wobble2);
+    box-shadow:var(--shadow);
+    position:relative;
+  }
+  section:nth-of-type(even){border-radius:var(--wobble)}
+  h2{
+    font-size:clamp(1.4rem,3vw,1.9rem);margin:0 0 6px;font-weight:900;
+    display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+  }
+  h2 .num{
+    font-family:"Caveat",cursive;font-size:1.5em;line-height:1;color:var(--blush);
+    text-shadow:1px 1px 0 rgba(255,255,255,.8);
+  }
+  h2 .en-small{font-family:"Caveat",cursive;font-size:1.05rem;color:var(--blue);font-weight:700}
+  p.lead{color:var(--ink-soft);margin:4px 0 18px;max-width:760px}
+  h3{font-size:1.12rem;margin:26px 0 8px;font-weight:700}
+  ul{padding-left:1.35em;margin:8px 0}
+  li{margin:5px 0}
+  strong.em{color:#3d6b8f}
+  code,.formula{
+    font-family:"Noto Serif TC",serif;font-weight:700;
+    background:linear-gradient(120deg,rgba(169,205,216,.45),rgba(238,207,138,.4));
+    padding:2px 12px;border-radius:var(--wobble);white-space:nowrap;
+  }
+  .formula-box{
+    margin:14px 0;padding:16px 22px;text-align:center;font-size:1.08rem;font-weight:700;
+    background:
+      radial-gradient(ellipse 70% 90% at 15% 20%, rgba(169,205,216,.4), transparent 65%),
+      radial-gradient(ellipse 70% 90% at 85% 80%, rgba(223,163,168,.35), transparent 65%),
+      rgba(255,255,255,.75);
+    border:2px dashed rgba(111,168,191,.55);border-radius:var(--wobble);
+  }
+
+  /* 資料卡片 */
+  .data-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:8px}
+  .data-card{
+    padding:16px 20px;text-align:center;
+    border-radius:var(--wobble);border:2px solid rgba(95,125,110,.25);
+    box-shadow:0 6px 16px rgba(88,104,86,.10);
+  }
+  .data-card.c1{background:linear-gradient(150deg,rgba(169,205,216,.55),rgba(255,255,255,.85))}
+  .data-card.c2{background:linear-gradient(150deg,rgba(157,187,143,.5),rgba(255,255,255,.85))}
+  .data-card.c3{background:linear-gradient(150deg,rgba(238,207,138,.55),rgba(255,255,255,.85))}
+  .data-card.c4{background:linear-gradient(150deg,rgba(223,163,168,.5),rgba(255,255,255,.85))}
+  .data-card .label{font-size:.9rem;color:var(--ink-soft);font-weight:700;letter-spacing:.08em}
+  .data-card .label .en{font-family:"Caveat",cursive;font-size:1.05rem;color:var(--blue);letter-spacing:0}
+  .data-card .value{font-size:1.55rem;font-weight:900;margin-top:2px}
+
+  /* 中英對照 */
+  .pair{
+    display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:14px;
+    border:2.5px solid rgba(95,125,110,.3);border-radius:var(--wobble);overflow:hidden;
+    box-shadow:0 6px 16px rgba(88,104,86,.10);
+  }
+  .pair>div{padding:18px 24px}
+  .pair .en{background:linear-gradient(160deg,rgba(169,205,216,.35),rgba(255,255,255,.9))}
+  .pair .zh{background:linear-gradient(200deg,rgba(238,207,138,.35),rgba(255,255,255,.9));border-left:2px dashed rgba(95,125,110,.3)}
+  .pair .tag{font-family:"Caveat",cursive;font-size:1.15rem;color:var(--blue);font-weight:700;display:block;margin-bottom:4px}
+  .pair .zh .tag{color:#b07d2b}
+
+  /* 情境圖 */
+  .scene-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .scene{
+    border:2.5px solid rgba(95,125,110,.3);border-radius:var(--wobble);
+    padding:14px 14px 8px;background:rgba(255,255,255,.65);
+    box-shadow:0 6px 16px rgba(88,104,86,.10);text-align:center;
+  }
+  .scene h3{margin:4px 0 2px}
+  .scene p{margin:2px 8px 10px;color:var(--ink-soft);font-size:.95rem}
+  .scene svg{width:100%;height:auto;display:block}
+  .scene.land{background:linear-gradient(170deg,rgba(238,207,138,.28),rgba(255,255,255,.7))}
+  .scene.ocean{background:linear-gradient(170deg,rgba(169,205,216,.35),rgba(255,255,255,.7))}
+
+  /* 流程步驟 */
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:16px;counter-reset:step}
+  .step{
+    position:relative;padding:20px 16px 16px;text-align:center;
+    border-radius:var(--wobble);border:2px solid rgba(95,125,110,.28);
+    background:rgba(255,255,255,.85);box-shadow:0 6px 14px rgba(88,104,86,.10);
+  }
+  .step:nth-child(1){background:linear-gradient(160deg,rgba(169,205,216,.45),rgba(255,255,255,.9))}
+  .step:nth-child(2){background:linear-gradient(160deg,rgba(157,187,143,.45),rgba(255,255,255,.9))}
+  .step:nth-child(3){background:linear-gradient(160deg,rgba(238,207,138,.5),rgba(255,255,255,.9))}
+  .step:nth-child(4){background:linear-gradient(160deg,rgba(223,163,168,.45),rgba(255,255,255,.9))}
+  .step:nth-child(5){background:linear-gradient(160deg,rgba(168,164,207,.45),rgba(255,255,255,.9))}
+  .step::before{
+    counter-increment:step;content:counter(step);
+    position:absolute;top:-16px;left:50%;transform:translateX(-50%) rotate(-6deg);
+    width:34px;height:34px;line-height:34px;border-radius:48% 52% 55% 45%/52% 48% 45% 55%;
+    background:#fff;border:2.5px solid var(--blue);font-family:"Caveat",cursive;font-weight:700;font-size:1.25rem;color:var(--blue);
+  }
+  .step .t{font-weight:900;font-size:1.05rem;margin-top:8px}
+  .step .e{font-family:"Caveat",cursive;color:var(--ink-soft);font-size:1rem;line-height:1.15}
+  .step .d{font-size:.88rem;color:var(--ink-soft);margin-top:6px;line-height:1.6}
+  .step:not(:last-child)::after{
+    content:"➜";position:absolute;right:-19px;top:44%;z-index:2;color:var(--blue);font-size:1.1rem;
+  }
+
+  /* 公式卡片 */
+  .formula-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px}
+  .fcard{
+    padding:20px 24px;border-radius:var(--wobble2);border:2px solid rgba(95,125,110,.28);
+    background:rgba(255,255,255,.85);box-shadow:0 6px 16px rgba(88,104,86,.10);
+  }
+  .fcard:nth-child(even){border-radius:var(--wobble)}
+  .fcard h3{margin-top:0}
+  .fcard h3 .en{font-family:"Caveat",cursive;color:var(--blue);font-size:1.1rem}
+  .fcard .why{color:var(--ink-soft);font-size:.96rem}
+
+  /* 表格 */
+  .table-scroll{overflow-x:auto;margin-top:14px;border-radius:18px}
+  table{border-collapse:separate;border-spacing:0;width:100%;min-width:560px;overflow:hidden;border-radius:var(--wobble);box-shadow:0 6px 16px rgba(88,104,86,.10)}
+  th,td{padding:12px 18px;text-align:left;border-bottom:2px dashed rgba(95,125,110,.22)}
+  thead th{background:linear-gradient(120deg,rgba(169,205,216,.65),rgba(157,187,143,.55));border-bottom:2.5px solid rgba(95,125,110,.35);font-size:1rem}
+  tbody tr:nth-child(even){background:rgba(238,207,138,.16)}
+  tbody td:first-child{font-family:"Caveat",cursive;font-size:1.3rem;font-weight:700;color:var(--blue);text-align:center;width:64px}
+
+  /* 提醒框 */
+  .warn{
+    margin-top:16px;padding:18px 24px;
+    background:radial-gradient(ellipse 80% 100% at 10% 10%, rgba(238,207,138,.5), transparent 70%),rgba(255,255,255,.85);
+    border:2.5px solid rgba(201,162,39,.5);border-radius:var(--wobble2);
+  }
+  .warn h3{margin-top:0}
+  .note{
+    margin-top:16px;padding:18px 24px;
+    background:radial-gradient(ellipse 80% 100% at 90% 10%, rgba(169,205,216,.45), transparent 70%),rgba(255,255,255,.85);
+    border:2.5px solid rgba(111,168,191,.45);border-radius:var(--wobble);
+  }
+  .note h3{margin-top:0}
+
+  /* 原始題目 */
+  figure{margin:16px 0 0;text-align:center}
+  figure img{
+    max-width:100%;height:auto;
+    border:2.5px solid rgba(95,125,110,.35);border-radius:var(--wobble);
+    box-shadow:var(--shadow);background:#fff;padding:10px;
+  }
+  figcaption{color:var(--ink-soft);font-size:.92rem;margin-top:10px}
+
+  footer{
+    text-align:center;margin-top:44px;color:var(--ink-soft);
+  }
+  footer .brush-line{margin:0 auto 10px}
+  footer .hand{font-size:1.4rem;color:var(--blue)}
+
+  /* ---------- 互動元素 ---------- */
+  .step{cursor:pointer;transition:transform .18s ease, box-shadow .18s ease}
+  .step:hover{transform:translateY(-4px) rotate(-.5deg)}
+  .step.active{outline:3px solid var(--blue);outline-offset:3px;transform:translateY(-4px) scale(1.03);box-shadow:0 14px 26px rgba(88,104,86,.20)}
+  .step:focus-visible{outline:3px solid var(--blush);outline-offset:3px}
+  .step-detail{
+    margin-top:20px;padding:18px 26px;
+    background:radial-gradient(ellipse 75% 100% at 12% 10%, rgba(169,205,216,.45), transparent 70%),rgba(255,255,255,.9);
+    border:2.5px dashed rgba(111,168,191,.6);border-radius:var(--wobble2);
+    min-height:118px;
+  }
+  .step-detail h3{margin:0 0 6px}
+  .step-detail p{margin:4px 0}
+  .tap-hint{text-align:center;color:var(--ink-soft);font-size:.95rem;margin:14px 0 0}
+
+  .mode-toggle{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 20px}
+  .mode-btn,.water-btn,.quiz-opt{
+    font-family:inherit;font-weight:700;color:var(--ink);cursor:pointer;
+    background:rgba(255,255,255,.88);border:2.5px solid rgba(95,125,110,.4);
+    border-radius:var(--wobble);padding:9px 24px;font-size:1rem;
+    box-shadow:0 5px 14px rgba(88,104,86,.12);transition:all .18s ease;
+  }
+  .mode-btn:hover,.water-btn:hover,.quiz-opt:hover{transform:translateY(-3px) rotate(-1deg)}
+  .mode-btn.active{
+    background:linear-gradient(120deg,rgba(169,205,216,.75),rgba(157,187,143,.65));
+    border-color:var(--blue);transform:translateY(-2px) scale(1.04);
+  }
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:18px 30px}
+  .control label{display:block;font-weight:700;margin-bottom:2px}
+  .control label .en{font-family:"Caveat",cursive;color:var(--blue);font-size:1.05rem}
+  .control .val{font-weight:900;color:#3d6b8f}
+  .control input[type="range"]{width:100%;accent-color:#6fa8bf;height:28px;cursor:pointer}
+  .control input[type="number"]{
+    width:100%;font-family:inherit;font-size:1.05rem;font-weight:700;color:var(--ink);
+    padding:9px 14px;background:rgba(255,255,255,.92);
+    border:2px solid rgba(111,168,191,.5);border-radius:var(--wobble);
+  }
+  .control .hint{font-size:.86rem;color:var(--ink-soft)}
+  .results{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:24px}
+  .result{
+    text-align:center;padding:16px 10px 14px;
+    border-radius:var(--wobble);border:2px solid rgba(95,125,110,.3);
+    background:rgba(255,255,255,.9);box-shadow:0 6px 14px rgba(88,104,86,.10);
+  }
+  .result.r1{background:linear-gradient(160deg,rgba(169,205,216,.5),rgba(255,255,255,.92))}
+  .result.r2{background:linear-gradient(160deg,rgba(157,187,143,.5),rgba(255,255,255,.92))}
+  .result.r3{background:linear-gradient(160deg,rgba(238,207,138,.55),rgba(255,255,255,.92))}
+  .result.r4{background:linear-gradient(160deg,rgba(223,163,168,.5),rgba(255,255,255,.92))}
+  .result.r5{background:linear-gradient(160deg,rgba(168,164,207,.5),rgba(255,255,255,.92))}
+  .result .rlabel{font-size:.86rem;font-weight:700;color:var(--ink-soft);line-height:1.45;min-height:2.6em}
+  .result .rval{font-size:1.28rem;font-weight:900;margin-top:4px;word-break:break-word}
+  .result .runit{font-size:.85rem;color:var(--ink-soft)}
+  .scene{transition:all .25s ease}
+  .scene.highlight{outline:4px solid var(--blush);outline-offset:4px;transform:scale(1.015)}
+  .scene.dim{opacity:.45;filter:saturate(.6)}
+
+  /* 小測驗 */
+  .quiz-q{margin-top:26px;padding:22px 26px;border:2.5px solid rgba(95,125,110,.3);border-radius:var(--wobble);background:rgba(255,255,255,.85)}
+  .quiz-q:nth-of-type(even){border-radius:var(--wobble2)}
+  .quiz-q h3{margin-top:0}
+  .quiz-opts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+  .quiz-opt.correct{background:linear-gradient(120deg,rgba(157,187,143,.75),rgba(169,205,216,.6));border-color:var(--sage)}
+  .quiz-opt.wrong{background:linear-gradient(120deg,rgba(223,163,168,.75),rgba(255,255,255,.9));border-color:var(--blush);text-decoration:line-through}
+  .quiz-opt:disabled{cursor:default;transform:none}
+  .feedback{margin:12px 0 0;font-weight:700;min-height:1.6em}
+  .feedback.ok{color:#3d7a52}
+  .feedback.no{color:#a33d47}
+  .score-box{
+    margin-top:22px;padding:16px 26px;text-align:center;font-weight:900;font-size:1.1rem;
+    background:linear-gradient(120deg,rgba(238,207,138,.55),rgba(169,205,216,.45));
+    border:2.5px dashed rgba(95,125,110,.45);border-radius:var(--wobble2);
+  }
+
+  @media (max-width:860px){
+    .pair,.scene-grid,.formula-grid{grid-template-columns:1fr}
+    .pair .zh{border-left:none;border-top:2px dashed rgba(95,125,110,.3)}
+    .steps{grid-template-columns:1fr;max-width:420px;margin-left:auto;margin-right:auto}
+    .step:not(:last-child)::after{content:"⬇";right:50%;top:auto;bottom:-22px;transform:translateX(50%)}
+    .controls{grid-template-columns:1fr}
+    .results{grid-template-columns:repeat(2,1fr)}
+    section{padding:26px 20px}
+  }
+  @media print{
+    .wash,nav{display:none}
+    section,header{box-shadow:none;break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wash w1"></div><div class="wash w2"></div><div class="wash w3"></div><div class="wash w4"></div>
+
+<div class="wrap">
+
+  <header>
+    <p class="kicker">地 球 物 理 ・ 重 力 測 量</p>
+    <h1>HW7 <span class="en">Gravity Station</span></h1>
+    <svg class="brush-line" viewBox="0 0 420 12" aria-hidden="true">
+      <path d="M4 8 C 90 2, 180 11, 260 5 S 390 8, 416 6" fill="none" stroke="#6fa8bf" stroke-width="5" stroke-linecap="round" opacity=".65"/>
+      <path d="M10 10 C 120 6, 300 11, 410 8" fill="none" stroke="#dfa3a8" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+    </svg>
+    <p class="sub">一座重力測站的資料，如何一步步修正成「重力異常」？<br>
+    這頁把題目、觀念與公式整理成一條清楚的路徑：先算理論重力，再修正高度與岩石，最後比較陸地與海洋。</p>
+    <span class="badge">✎ 題號 8-2｜中英對照・易懂版</span>
+  </header>
+
+  <nav aria-label="頁面導覽">
+    <a href="#data">① 題目資料</a>
+    <a href="#bilingual">② 中英對照</a>
+    <a href="#scene">③ 陸地 vs 海洋</a>
+    <a href="#steps">④ 解題流程</a>
+    <a href="#playground">✦ 互動計算機</a>
+    <a href="#knowledge">⑤ 公式與知識</a>
+    <a href="#pitfalls">⑥ 易錯提醒</a>
+    <a href="#quiz">✦ 小測驗</a>
+  </nav>
+
+  <!-- ① 題目資料 -->
+  <section id="data">
+    <h2><span class="num">1</span>題目給了什麼資料？<span class="en-small">given data</span></h2>
+    <p class="lead">想像我們在某個地點架好重力測站，量到一個重力值。題目告訴我們測站「在哪裡」與「量到多少」，接下來就是把這些數字整理成可比較的結果。</p>
+    <div class="data-grid">
+      <div class="data-card c1">
+        <div class="label">緯度 <span class="en">Latitude</span></div>
+        <div class="value">48.1195° N</div>
+        <div>北緯</div>
+      </div>
+      <div class="data-card c2">
+        <div class="label">經度 <span class="en">Longitude</span></div>
+        <div class="value">12.1878° E</div>
+        <div>東經</div>
+      </div>
+      <div class="data-card c3">
+        <div class="label">高程 <span class="en">Elevation</span></div>
+        <div class="value">487.9 m</div>
+        <div>測站比海平面高</div>
+      </div>
+      <div class="data-card c4">
+        <div class="label">觀測重力 <span class="en">Observed gravity</span></div>
+        <div class="value">980,717.39</div>
+        <div>mGal（毫伽）</div>
+      </div>
+    </div>
+    <div class="note">
+      <h3>💡 先認識單位：mGal</h3>
+      <p style="margin:0">重力常用 <strong class="em">mGal（毫伽）</strong> 表示：1 Gal = 1 cm/s²，1 mGal = 10⁻⁵ m/s²。地表正常重力約為 980,000 mGal，所以 980,717.39 mGal 是一個很接近「正常值」的觀測結果——真正的地質訊號，通常藏在幾十 mGal 量級的<strong class="em">差異</strong>裡，這就是我們要算出來的「重力異常」。</p>
+    </div>
+  </section>
+
+  <!-- ② 中英對照 -->
+  <section id="bilingual">
+    <h2><span class="num">2</span>題目中英對照<span class="en-small">question, side by side</span></h2>
+    <p class="lead">左邊是英文原題，右邊是中文翻譯，兩邊一一對應，方便對照閱讀。</p>
+
+    <div class="pair">
+      <div class="en"><span class="tag">English</span>Given the following data for a gravity station: Latitude: 48.1195° N; Longitude: 12.1878° E; Elevation: 487.9 m; Observed gravity: 980,717.39 mGal.</div>
+      <div class="zh"><span class="tag">中文</span>給定以下某重力測站的資料：緯度北緯 48.1195°；經度東經 12.1878°；高程 487.9 m；觀測重力 980,717.39 mGal。</div>
+    </div>
+
+    <div class="pair">
+      <div class="en"><span class="tag">a) English</span>Calculate the: i) theoretical gravity; ii) free air correction; iii) Bouguer correction; iv) free air gravity anomaly; and v) Bouguer gravity anomaly.</div>
+      <div class="zh"><span class="tag">a) 中文</span>計算：i) 理論重力；ii) 自由空氣修正；iii) 布格修正；iv) 自由空氣重力異常；以及 v) 布格重力異常。</div>
+    </div>
+
+    <div class="pair">
+      <div class="en"><span class="tag">b) English</span>Suppose that the gravity station in (a) had exactly the same latitude, longitude and observed gravity, but it was located on the surface of the ocean, over a water depth of 487.9 m. Recompute the free-air and Bouguer gravity anomalies.</div>
+      <div class="zh"><span class="tag">b) 中文</span>假設 (a) 的測站緯度、經度與觀測重力完全相同，但改位於海洋表面，下方水深 487.9 m。重新計算自由空氣重力異常與布格重力異常。</div>
+    </div>
+  </section>
+
+  <!-- ③ 情境圖 -->
+  <section id="scene">
+    <h2><span class="num">3</span>陸地和海洋，差在哪裡？<span class="en-small">land vs. ocean</span></h2>
+    <p class="lead">關鍵只在兩點：測站高程（影響自由空氣修正）和測站下方那一層的密度（影響布格修正）。</p>
+    <div class="scene-grid">
+
+      <div class="scene land">
+        <h3>🏔️ (a) 陸地：測站在高處</h3>
+        <svg viewBox="0 0 420 260" role="img" aria-label="陸地情境示意圖：測站位於高程 487.9 公尺處，下方為岩石層">
+          <defs>
+            <filter id="wobbleA"><feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7"/></filter>
+            <linearGradient id="skyA" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fdf3d0"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <rect x="6" y="6" width="408" height="248" fill="url(#skyA)" opacity=".7"/>
+          <circle cx="352" cy="48" r="24" fill="#f2d492" opacity=".85" filter="url(#wobbleA)"/>
+          <!-- 地形與岩石 -->
+          <path d="M10 168 Q 120 150 205 96 T 410 150 L410 254 L10 254 Z" fill="#c9b18c" opacity=".75" filter="url(#wobbleA)"/>
+          <path d="M10 168 Q 120 150 205 96 T 410 150 L410 182 Q 260 165 190 120 T 10 196 Z" fill="#a8a4cf" opacity=".45" filter="url(#wobbleA)"/>
+          <!-- 海平面基準 -->
+          <line x1="12" y1="205" x2="408" y2="205" stroke="#6fa8bf" stroke-width="3" stroke-dasharray="10 7" stroke-linecap="round"/>
+          <text x="318" y="200" font-size="14" fill="#3d6b8f" font-weight="bold">海平面（基準面）</text>
+          <!-- 高程箭頭 -->
+          <line x1="292" y1="108" x2="292" y2="205" stroke="#b07d2b" stroke-width="3"/>
+          <path d="M292 108 l-6 12 h12 Z" fill="#b07d2b"/>
+          <path d="M292 205 l-6 -12 h12 Z" fill="#b07d2b"/>
+          <text x="300" y="162" font-size="15" fill="#8a5f14" font-weight="bold">高程 487.9 m</text>
+          <!-- 測站 -->
+          <circle cx="205" cy="92" r="9" fill="#df6f7a" stroke="#fff" stroke-width="3"/>
+          <text x="222" y="88" font-size="15" fill="#a33d47" font-weight="bold">▲ 重力測站</text>
+          <text x="222" y="110" font-size="13" fill="#5a6d68">觀測重力在此量得</text>
+          <!-- 岩石薄板標示 -->
+          <text x="60" y="232" font-size="14" fill="#5d5480" font-weight="bold">測站與海平面之間的岩石層 → 布格修正要扣除它</text>
+        </svg>
+        <p>高程使重力變小（要做<strong class="em">自由空氣修正</strong>）；下方岩石的引力使重力變大（要做<strong class="em">布格修正</strong>）。</p>
+      </div>
+
+      <div class="scene ocean">
+        <h3>🌊 (b) 海洋：測站在海面</h3>
+        <svg viewBox="0 0 420 260" role="img" aria-label="海洋情境示意圖：測站位於海面，下方為 487.9 公尺深的海水層">
+          <defs>
+            <filter id="wobbleB"><feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7"/></filter>
+            <linearGradient id="seaB" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#a9cdd8"/><stop offset="1" stop-color="#6fa8bf"/>
+            </linearGradient>
+          </defs>
+          <circle cx="66" cy="46" r="22" fill="#f2d492" opacity=".85" filter="url(#wobbleB)"/>
+          <!-- 海水層 -->
+          <path d="M10 118 Q 90 106 180 118 T 410 112 L410 205 L10 205 Z" fill="url(#seaB)" opacity=".8" filter="url(#wobbleB)"/>
+          <!-- 海床岩石 -->
+          <path d="M10 205 Q 140 192 260 204 T 410 200 L410 254 L10 254 Z" fill="#a08b6d" opacity=".85" filter="url(#wobbleB)"/>
+          <!-- 波浪 -->
+          <path d="M10 118 Q 45 106 80 118 T 150 118 T 220 118 T 290 118 T 360 118 T 410 116" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+          <!-- 船與測站 -->
+          <path d="M158 104 L232 104 L218 120 L170 120 Z" fill="#fff" stroke="#5a6d68" stroke-width="2"/>
+          <rect x="186" y="86" width="18" height="18" fill="#dfa3a8"/>
+          <circle cx="195" cy="82" r="8" fill="#df6f7a" stroke="#fff" stroke-width="3"/>
+          <text x="214" y="84" font-size="15" fill="#a33d47" font-weight="bold">▲ 測站（在海面）</text>
+          <!-- 水深箭頭 -->
+          <line x1="322" y1="118" x2="322" y2="204" stroke="#2e6b8a" stroke-width="3"/>
+          <path d="M322 118 l-6 12 h12 Z" fill="#2e6b8a"/>
+          <path d="M322 204 l-6 -12 h12 Z" fill="#2e6b8a"/>
+          <text x="330" y="166" font-size="15" fill="#2e6b8a" font-weight="bold">水深 487.9 m</text>
+          <text x="40" y="168" font-size="14" fill="#ffffff" font-weight="bold">海水層（密度約 1.03）</text>
+          <text x="40" y="234" font-size="14" fill="#ffffff" font-weight="bold">海床岩石（密度約 2.67）</text>
+        </svg>
+        <p>測站在海面，<strong class="em">高程為 0、自由空氣修正為 0</strong>；但下方換成密度較小的海水，布格修正也隨之改變。</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ④ 解題流程 -->
+  <section id="steps">
+    <h2><span class="num">4</span>解題五步驟<span class="en-small">step by step</span></h2>
+    <p class="lead">把觀測值一步步「改正」到可比較的基準，順序不能亂：先求正常值，再加高度修正，最後扣掉岩石板效應。</p>
+    <div class="steps">
+      <div class="step"><div class="t">理論重力</div><div class="e">theoretical gravity γ</div><div class="d">只看<strong>緯度</strong><br>查正常重力公式</div></div>
+      <div class="step"><div class="t">自由空氣修正</div><div class="e">free-air correction</div><div class="d">只看<strong>高程</strong><br>FAC ≈ 0.3086 × h</div></div>
+      <div class="step"><div class="t">布格修正</div><div class="e">Bouguer correction</div><div class="d">看高程與<strong>密度</strong><br>BC ≈ 0.04193 × ρ × h</div></div>
+      <div class="step"><div class="t">自由空氣異常</div><div class="e">free-air anomaly</div><div class="d">Δg<sub>FA</sub> = g<sub>obs</sub> − γ + FAC</div></div>
+      <div class="step"><div class="t">布格重力異常</div><div class="e">Bouguer anomaly</div><div class="d">Δg<sub>B</sub> = Δg<sub>FA</sub> − BC</div></div>
+    </div>
+    <p class="tap-hint">👆 點任意一步（或用鍵盤選取），下面會顯示那一步的詳細說明</p>
+    <div class="step-detail" id="stepDetail" aria-live="polite"></div>
+    <p style="margin-top:22px">用一句話記憶：<strong class="em">「觀測重力 − 理論重力 + 高度修正 − 岩石效應 ＝ 布格重力異常」</strong>。多出來的那個差，就是地下岩石密度不均勻留下的訊號，也是重力探勘想找的地質證據。</p>
+  </section>
+
+  <!-- ✦ 互動計算機 -->
+  <section id="playground">
+    <h2><span class="num">✦</span>互動計算機<span class="en-small">try it yourself</span></h2>
+    <p class="lead">拖動滑桿，觀察每個修正項如何變化。切換到「海洋情境」時，自由空氣修正會變成 0，上方情境圖也會同步亮起對應的那一側。這台計算機採用本頁的近似公式，僅供練習；正式繳交時請再對照課本採用公式與常數。</p>
+
+    <div class="mode-toggle" role="group" aria-label="情境切換">
+      <button type="button" class="mode-btn active" id="modeLand" aria-pressed="true">🏔️ (a) 陸地情境</button>
+      <button type="button" class="mode-btn" id="modeOcean" aria-pressed="false">🌊 (b) 海洋情境</button>
+      <button type="button" class="water-btn" id="resetBtn">↺ 回到題目數值</button>
+    </div>
+
+    <div class="controls">
+      <div class="control">
+        <label for="latInput">緯度 Latitude：<span class="val" id="latVal">48.1195° N</span></label>
+        <input type="range" id="latInput" min="0" max="90" step="any" value="48.1195">
+        <div class="hint">只影響理論重力；緯度愈高，正常重力愈大。</div>
+      </div>
+      <div class="control">
+        <label for="gobsInput">觀測重力 Observed gravity：<span class="val" id="gobsVal">980,717.39 mGal</span></label>
+        <input type="number" id="gobsInput" min="900000" max="1050000" step="0.01" value="980717.39">
+        <div class="hint">試著改動最後幾位數，看看異常值如何跟著改變。</div>
+      </div>
+      <div class="control">
+        <label for="hInput"><span id="hLabel">高程 Elevation</span>：<span class="val" id="hVal">487.9 m</span></label>
+        <input type="range" id="hInput" min="0" max="1000" step="0.1" value="487.9">
+        <div class="hint" id="hHint">陸地：測站高於海平面的距離，影響 FAC 與 BC。</div>
+      </div>
+      <div class="control" id="densityControl">
+        <label for="rhoInput">岩石密度 Density ρ：<span class="val" id="rhoVal">2.67 g/cm³</span></label>
+        <input type="range" id="rhoInput" min="1.8" max="3.2" step="0.01" value="2.67">
+        <div class="hint">密度愈大，下方薄板的引力愈強，布格修正愈大。</div>
+      </div>
+    </div>
+
+    <div class="results" aria-live="polite">
+      <div class="result r1"><div class="rlabel">i) 理論重力 γ<br>theoretical gravity</div><div class="rval" id="outGamma">—</div><div class="runit">mGal</div></div>
+      <div class="result r2"><div class="rlabel">ii) 自由空氣修正 FAC<br>free-air correction</div><div class="rval" id="outFAC">—</div><div class="runit">mGal</div></div>
+      <div class="result r3"><div class="rlabel" id="bcLabel">iii) 布格修正 BC<br>Bouguer correction</div><div class="rval" id="outBC">—</div><div class="runit">mGal</div></div>
+      <div class="result r4"><div class="rlabel">iv) 自由空氣重力異常 Δg<sub>FA</sub><br>free-air anomaly</div><div class="rval" id="outFA">—</div><div class="runit">mGal</div></div>
+      <div class="result r5"><div class="rlabel" id="bLabel">v) 布格重力異常 Δg<sub>B</sub><br>Bouguer anomaly</div><div class="rval" id="outB">—</div><div class="runit">mGal</div></div>
+    </div>
+
+    <div class="note" id="oceanNote" hidden>
+      <h3>🌊 海洋情境的布格異常，有兩種常見定義</h3>
+      <p style="margin:0">本頁卡片先顯示「<strong class="em">移除水層</strong>」定義：Δg<sub>B</sub> = Δg<sub>FA</sub> − 0.04193 × 1.03 × 水深。
+      若課本定義為「<strong class="em">以岩石（2.67）取代海水</strong>」，則 Δg<sub>B</sub> = Δg<sub>FA</sub> + 0.04193 × (2.67 − 1.03) × 水深 = <strong class="em"><span id="outBReplace">—</span> mGal</strong>。
+      兩種定義只差一個常數項，繳交前務必確認講義採用哪一種。</p>
+    </div>
+  </section>
+
+  <!-- ⑤ 公式與知識 -->
+  <section id="knowledge">
+    <h2><span class="num">5</span>需要用到的知識與公式<span class="en-small">key concepts &amp; formulas</span></h2>
+
+    <div class="formula-grid">
+      <div class="fcard">
+        <h3>🌍 理論重力 <span class="en">normal gravity</span></h3>
+        <div class="formula-box">γ(φ) = γ<sub>e</sub> × (1 + k·sin²φ) / √(1 − e²·sin²φ)</div>
+        <p class="why">地球不是正圓球，而是兩極稍扁的旋轉橢球。緯度愈高（愈靠近極地），距地心愈近、離心力愈小，重力愈大，所以正常重力主要由<strong class="em">緯度 φ</strong> 決定。也常用近似式 γ ≈ 978032.7 × [1 + 0.0053024 sin²φ − 0.0000059 sin²(2φ)] mGal。本題緯度 48.1195° N 代入即可；不同課本常數略有差異，寫計算時要註明版本。</p>
+      </div>
+
+      <div class="fcard">
+        <h3>🎈 自由空氣修正 <span class="en">free-air correction, FAC</span></h3>
+        <div class="formula-box">FAC ≈ +0.3086 × h</div>
+        <p class="why">測站站得高，離地心遠，重力自然變小——和地質無關。把它加回去，就相當於把測站「搬」到共同的基準面（海平面）比較。本題 h = 487.9 m，FAC 約為 <strong class="em">+150.6 mGal</strong>。海洋情境測站在海面，h = 0，FAC 也為 0。</p>
+      </div>
+
+      <div class="fcard">
+        <h3>🧱 布格修正 <span class="en">Bouguer correction</span></h3>
+        <div class="formula-box">BC = 2πGρh ≈ 0.04193 × ρ × h</div>
+        <p class="why">測站下方到海平面之間有一層岩石，它自身的引力會讓量到的重力偏大。布格修正就是把這層「無限大岩石薄板」的效應扣掉。岩石密度常假設 <strong class="em">ρ = 2.67 g/cm³</strong>，本題估算 BC ≈ 0.04193 × 2.67 × 487.9 ≈ 54.6 mGal。海洋裡換成海水密度 <strong class="em">ρ ≈ 1.03 g/cm³</strong>，數值與定義都不同（見下方提醒）。</p>
+      </div>
+
+      <div class="fcard">
+        <h3>🎯 重力異常 <span class="en">gravity anomaly</span></h3>
+        <div class="formula-box">Δg<sub>FA</sub> = g<sub>obs</sub> − γ + FAC<br>Δg<sub>B</sub> = Δg<sub>FA</sub> − BC</div>
+        <p class="why">「異常」就是把已知、非地質因素全部扣除後剩下的差異。Δg<sub>FA</sub> 只扣了高度；Δg<sub>B</sub> 連岩石板也扣掉，更接近地下密度分佈本身。海洋測量因為測站在海面，自由空氣異常常直接就是主要成果；布格異常則需另行處理水層。</p>
+      </div>
+    </div>
+
+    <h3>📋 步驟與需要的資料總整理</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>步驟</th><th>項目</th><th>需要什麼資料</th><th>一句話說明</th></tr></thead>
+        <tbody>
+          <tr><td>i</td><td>理論重力 γ</td><td>緯度 φ</td><td>該緯度「正常應該有多少重力」</td></tr>
+          <tr><td>ii</td><td>自由空氣修正 FAC</td><td>高程 h</td><td>站得高、重力小，把高度差補回來</td></tr>
+          <tr><td>iii</td><td>布格修正 BC</td><td>高程 h、密度 ρ</td><td>扣掉下方岩石薄板的引力</td></tr>
+          <tr><td>iv</td><td>自由空氣重力異常 Δg<sub>FA</sub></td><td>觀測重力、γ、FAC</td><td>g<sub>obs</sub> − γ + FAC</td></tr>
+          <tr><td>v</td><td>布格重力異常 Δg<sub>B</sub></td><td>Δg<sub>FA</sub>、BC</td><td>再減去岩石板效應</td></tr>
+          <tr><td>b</td><td>海洋情境重算</td><td>海面（FAC = 0）、水深、海水密度</td><td>高度項消失，只剩水層要處理</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ⑥ 易錯提醒 -->
+  <section id="pitfalls">
+    <h2><span class="num">6</span>易錯提醒<span class="en-small">watch out!</span></h2>
+    <div class="warn">
+      <h3>⚠️ 最容易弄錯的幾件事</h3>
+      <ul>
+        <li><strong class="em">經度不用代入理論重力公式。</strong>正常重力假設地球是旋轉橢球，只隨緯度變；經度在本題只是標示測站位置。</li>
+        <li><strong class="em">正負號要整組一起記。</strong>FAC 是「加」，BC 是「減」：Δg<sub>B</sub> = g<sub>obs</sub> − γ + FAC − BC。</li>
+        <li><strong class="em">密度決定 BC 大小。</strong>陸地用岩石 2.67 g/cm³、海水用 1.03 g/cm³，拿錯密度整題就錯。</li>
+        <li><strong class="em">海洋布格修正的定義依課本約定。</strong>是「移除水層」還是「以岩石取代水層」會影響符號與數值，計算前先確認講義怎麼定義。</li>
+        <li><strong class="em">單位別混用。</strong>h 用公尺（m）、ρ 用 g/cm³ 時，0.04193 才是對的係數（結果 mGal）。</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>🧭 本題不需要算的修正</h3>
+      <ul>
+        <li><strong>地形修正（terrain correction）</strong>：需要測站周圍地形資料，題目未給，通常假設為零或忽略。</li>
+        <li><strong>潮汐修正、漂移修正、Eötvös 修正</strong>：同樣沒有給資料，可視為已含在觀測值中或忽略。</li>
+      </ul>
+    </div>
+
+    <h3>🖼️ 原始題目圖片</h3>
+    <figure>
+      <img src="HW7.png" alt="作業 8-2 英文原題圖片">
+      <figcaption>HW7.png — 英文原題（8-2）</figcaption>
+    </figure>
+  </section>
+
+  <!-- ✦ 小測驗 -->
+  <section id="quiz">
+    <h2><span class="num">✦</span>小測驗<span class="en-small">quick check</span></h2>
+    <p class="lead">點選答案後會立即告訴你對錯與理由。四題都答完，就能看看自己掌握幾成了！</p>
+
+    <div class="quiz-q" data-explain="理論重力由緯度決定（地球橢球形狀與自轉），經度不進入正常重力公式，高程則是自由空氣修正要處理的量。">
+      <h3>Q1. 理論重力主要由什麼決定？</h3>
+      <div class="quiz-opts">
+        <button type="button" class="quiz-opt" data-correct="false">A. 經度 Longitude</button>
+        <button type="button" class="quiz-opt" data-correct="true">B. 緯度 Latitude</button>
+        <button type="button" class="quiz-opt" data-correct="false">C. 高程 Elevation</button>
+      </div>
+      <p class="feedback" aria-live="polite"></p>
+    </div>
+
+    <div class="quiz-q" data-explain="海洋情境中測站位於海面，高程為 0，所以 FAC ≈ 0.3086 × 0 = 0，ΔgFA 直接等於觀測重力減理論重力。">
+      <h3>Q2. (b) 海洋情境時，自由空氣修正 FAC 是多少？</h3>
+      <div class="quiz-opts">
+        <button type="button" class="quiz-opt" data-correct="false">A. 約 +150.6 mGal</button>
+        <button type="button" class="quiz-opt" data-correct="true">B. 0（測站在海面）</button>
+        <button type="button" class="quiz-opt" data-correct="false">C. 約 −54.6 mGal</button>
+      </div>
+      <p class="feedback" aria-live="polite"></p>
+    </div>
+
+    <div class="quiz-q" data-explain="布格異常是在自由空氣異常之上，再扣除岩石薄板效應：ΔgB = ΔgFA − BC。記住：FAC 加、BC 減。">
+      <h3>Q3. 布格重力異常的公式是哪一個？</h3>
+      <div class="quiz-opts">
+        <button type="button" class="quiz-opt" data-correct="false">A. Δg<sub>B</sub> = Δg<sub>FA</sub> + BC</button>
+        <button type="button" class="quiz-opt" data-correct="true">B. Δg<sub>B</sub> = Δg<sub>FA</sub> − BC</button>
+        <button type="button" class="quiz-opt" data-correct="false">C. Δg<sub>B</sub> = g<sub>obs</sub> + γ − FAC</button>
+      </div>
+      <p class="feedback" aria-live="polite"></p>
+    </div>
+
+    <div class="quiz-q" data-explain="海洋裡測站下方的那一層是海水，密度約 1.03 g/cm³，不是陸地的岩石 2.67 g/cm³；用哪種布格定義仍須依課本約定。">
+      <h3>Q4. 海洋情境算水層效應時，應使用什麼密度？</h3>
+      <div class="quiz-opts">
+        <button type="button" class="quiz-opt" data-correct="false">A. 岩石 2.67 g/cm³</button>
+        <button type="button" class="quiz-opt" data-correct="true">B. 海水 1.03 g/cm³</button>
+        <button type="button" class="quiz-opt" data-correct="false">C. 空氣，密度視為 0</button>
+      </div>
+      <p class="feedback" aria-live="polite"></p>
+    </div>
+
+    <div class="score-box" id="scoreBox" aria-live="polite">✎ 還沒開始作答——點上面任意一題的選項試試！</div>
+    <div style="text-align:center;margin-top:16px">
+      <button type="button" class="water-btn" id="quizReset">↺ 重新測驗</button>
+    </div>
+  </section>
+
+  <footer>
+    <svg class="brush-line" viewBox="0 0 420 12" aria-hidden="true" style="width:min(360px,80%)">
+      <path d="M4 8 C 90 2, 180 11, 260 5 S 390 8, 416 6" fill="none" stroke="#7fb5a3" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+    </svg>
+    <p class="hand">HW7 · Gravity Station — happy measuring!</p>
+    <p style="margin:4px 0 0;font-size:.9rem">內容來自 HW7.md｜中英對照・公式說明・情境示意</p>
+  </footer>
+
+</div>
+<script>
+(function(){
+  "use strict";
+  var fmt = function(n){ return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); };
+
+  /* ---------- 步驟卡：點選看說明 ---------- */
+  var stepData = [
+    {t:"i) 理論重力 γ — 該緯度「正常應該」有多少重力？",
+     f:"γ ≈ 978032.7 × [1 + 0.0053024·sin²φ − 0.0000059·sin²(2φ)] mGal",
+     d:"把緯度 φ = 48.1195° 代入即可。經度不代入，只用來標示測站位置。不同課本的常數會略有差異，寫答案時要註明用的公式版本。"},
+    {t:"ii) 自由空氣修正 FAC — 把測站「搬回」海平面比較",
+     f:"FAC ≈ +0.3086 × h",
+     d:"測站高 487.9 m，離地心較遠、重力較小，這份「只是站得高」的差異要加回來，約 +150.6 mGal。海洋情境測站在海面，h = 0，FAC = 0。"},
+    {t:"iii) 布格修正 BC — 扣掉下方岩石薄板",
+     f:"BC = 2πGρh ≈ 0.04193 × ρ × h",
+     d:"測站與海平面之間有一層岩石薄板在拉重力，BC 就是它的效應大小（前面算過約 54.6 mGal，以 ρ = 2.67 估算）。海洋裡那層換成海水，密度與定義都要換。"},
+    {t:"iv) 自由空氣重力異常 ΔgFA — 只修正高度的異常",
+     f:"ΔgFA = gobs − γ + FAC",
+     d:"觀測重力減掉理論重力，再加回高度修正，得到「以海平面為準、但還沒扣岩石效應」的差異。"},
+    {t:"v) 布格重力異常 ΔgB — 最後剩下的地質訊號",
+     f:"ΔgB = ΔgFA − BC",
+     d:"再減去岩石薄板效應，剩下的就是地下密度分佈造成的異常——這正是重力探勘最想看見、也是後續要解釋地質的起點。"}
+  ];
+  var steps = Array.prototype.slice.call(document.querySelectorAll(".step"));
+  var detail = document.getElementById("stepDetail");
+  function showStep(i){
+    steps.forEach(function(s,j){ s.classList.toggle("active", i===j); });
+    var s = stepData[i];
+    detail.innerHTML = "<h3>" + s.t + "</h3>" +
+      '<div class="formula-box" style="margin:8px 0">' + s.f + "</div>" +
+      "<p style=\"margin:0\">" + s.d + "</p>";
+  }
+  steps.forEach(function(s,i){
+    s.setAttribute("tabindex","0");
+    s.setAttribute("role","button");
+    s.setAttribute("aria-label","查看步驟說明：" + stepData[i].t);
+    s.addEventListener("click", function(){ showStep(i); });
+    s.addEventListener("keydown", function(e){
+      if(e.key==="Enter" || e.key===" "){ e.preventDefault(); showStep(i); }
+    });
+  });
+  showStep(0);
+
+  /* ---------- 互動計算機 ---------- */
+  var latIn = document.getElementById("latInput"),
+      gobsIn = document.getElementById("gobsInput"),
+      hIn = document.getElementById("hInput"),
+      rhoIn = document.getElementById("rhoInput"),
+      modeLand = document.getElementById("modeLand"),
+      modeOcean = document.getElementById("modeOcean"),
+      oceanNote = document.getElementById("oceanNote"),
+      densityControl = document.getElementById("densityControl"),
+      mode = "land";
+
+  function theoreticalGravity(latDeg){
+    var phi = latDeg * Math.PI / 180;
+    var s = Math.sin(phi), s2 = Math.sin(2 * phi);
+    return 978032.7 * (1 + 0.0053024 * s * s - 0.0000059 * s2 * s2);
+  }
+
+  function setMode(m){
+    mode = m;
+    var ocean = (m === "ocean");
+    modeLand.classList.toggle("active", !ocean);
+    modeOcean.classList.toggle("active", ocean);
+    modeLand.setAttribute("aria-pressed", String(!ocean));
+    modeOcean.setAttribute("aria-pressed", String(ocean));
+    oceanNote.hidden = !ocean;
+    densityControl.style.display = ocean ? "none" : "";
+    document.getElementById("hLabel").textContent = ocean ? "水深 Water depth" : "高程 Elevation";
+    document.getElementById("hHint").textContent = ocean
+      ? "海洋：測站在海面，高程為 0；下方水層厚度影響水層效應。"
+      : "陸地：測站高於海平面的距離，影響 FAC 與 BC。";
+    document.getElementById("bcLabel").innerHTML = ocean
+      ? "iii) 水層薄板效應<br>water slab effect"
+      : "iii) 布格修正 BC<br>Bouguer correction";
+    document.getElementById("bLabel").innerHTML = ocean
+      ? "布格異常（移除水層定義）<br>ΔgFA − 水層效應"
+      : "v) 布格重力異常 Δg<sub>B</sub><br>Bouguer anomaly";
+    var landScene = document.querySelector(".scene.land"),
+        oceanScene = document.querySelector(".scene.ocean");
+    if(landScene && oceanScene){
+      landScene.classList.toggle("highlight", !ocean);
+      landScene.classList.toggle("dim", ocean);
+      oceanScene.classList.toggle("highlight", ocean);
+      oceanScene.classList.toggle("dim", !ocean);
+    }
+    updateCalc();
+  }
+
+  function updateCalc(){
+    var lat = parseFloat(latIn.value) || 0,
+        gobs = parseFloat(gobsIn.value) || 0,
+        h = parseFloat(hIn.value) || 0,
+        rho = parseFloat(rhoIn.value) || 2.67;
+
+    document.getElementById("latVal").textContent = lat.toFixed(2) + "° N";
+    document.getElementById("gobsVal").textContent = fmt(gobs) + " mGal";
+    document.getElementById("hVal").textContent = h.toFixed(1) + " m";
+    document.getElementById("rhoVal").textContent = rho.toFixed(2) + " g/cm³";
+
+    var gamma = theoreticalGravity(lat),
+        fac, bc, fa, b;
+    if(mode === "ocean"){
+      fac = 0;
+      bc = 0.04193 * 1.03 * h;                    /* 水層薄板效應（移除水層定義） */
+      fa = gobs - gamma + fac;
+      b = fa - bc;
+      var bReplace = fa + 0.04193 * (2.67 - 1.03) * h;  /* 以岩石取代海水定義 */
+      document.getElementById("outBReplace").textContent = fmt(bReplace);
+    } else {
+      fac = 0.3086 * h;
+      bc = 0.04193 * rho * h;
+      fa = gobs - gamma + fac;
+      b = fa - bc;
+    }
+    document.getElementById("outGamma").textContent = fmt(gamma);
+    document.getElementById("outFAC").textContent = fmt(fac);
+    document.getElementById("outBC").textContent = fmt(bc);
+    document.getElementById("outFA").textContent = fmt(fa);
+    document.getElementById("outB").textContent = fmt(b);
+  }
+
+  [latIn, gobsIn, hIn, rhoIn].forEach(function(el){
+    el.addEventListener("input", updateCalc);
+  });
+  modeLand.addEventListener("click", function(){ setMode("land"); });
+  modeOcean.addEventListener("click", function(){ setMode("ocean"); });
+  document.getElementById("resetBtn").addEventListener("click", function(){
+    latIn.value = 48.1195; gobsIn.value = 980717.39;
+    hIn.value = 487.9; rhoIn.value = 2.67;
+    setMode("land");
+  });
+  setMode("land");
+
+  /* ---------- 小測驗 ---------- */
+  var quizQs = Array.prototype.slice.call(document.querySelectorAll(".quiz-q"));
+  var answered = quizQs.map(function(){ return false; });
+  var results = quizQs.map(function(){ return null; });
+  var scoreBox = document.getElementById("scoreBox");
+
+  function updateScore(){
+    var done = answered.filter(Boolean).length;
+    if(done === 0){
+      scoreBox.textContent = "✎ 還沒開始作答——點上面任意一題的選項試試！";
+      return;
+    }
+    var correct = results.filter(function(r){ return r === true; }).length;
+    if(done < quizQs.length){
+      scoreBox.textContent = "✎ 已完成 " + done + " / " + quizQs.length + " 題（答對 " + correct + " 題）";
+    } else if(correct === quizQs.length){
+      scoreBox.textContent = "🎉 全對！你已經掌握 HW7 的核心觀念了。";
+    } else {
+      scoreBox.textContent = "✎ 完成！答對 " + correct + " / " + quizQs.length + " 題——看看上面每一題的理由，再試一次重測。";
+    }
+  }
+
+  quizQs.forEach(function(q, qi){
+    var opts = Array.prototype.slice.call(q.querySelectorAll(".quiz-opt"));
+    var fb = q.querySelector(".feedback");
+    opts.forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if(answered[qi]) return;
+        answered[qi] = true;
+        var right = btn.getAttribute("data-correct") === "true";
+        results[qi] = right;
+        opts.forEach(function(o){
+          o.disabled = true;
+          if(o === btn && !right) o.classList.add("wrong");
+          if(o.getAttribute("data-correct") === "true") o.classList.add("correct");
+        });
+        fb.className = "feedback " + (right ? "ok" : "no");
+        fb.textContent = (right ? "✓ 答對了！ " : "✗ 再想想看——正確答案已亮起。 ") + q.getAttribute("data-explain");
+        updateScore();
+      });
+    });
+  });
+
+  document.getElementById("quizReset").addEventListener("click", function(){
+    answered = quizQs.map(function(){ return false; });
+    results = quizQs.map(function(){ return null; });
+    quizQs.forEach(function(q){
+      q.querySelectorAll(".quiz-opt").forEach(function(o){
+        o.disabled = false;
+        o.classList.remove("correct","wrong");
+      });
+      var fb = q.querySelector(".feedback");
+      fb.textContent = ""; fb.className = "feedback";
+    });
+    updateScore();
+  });
+})();
+</script>
+</body>
+</html>

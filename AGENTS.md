@@ -18,6 +18,8 @@
 
 | 檔案 | 說明 | 是否可上傳 |
 | --- | --- | --- |
+| `index.html` | 網頁入口（與 `HW7.html` 相同，供 GitHub Pages／HF 部署） | 可以 |
+| `README.md` | 專案首頁說明與線上預覽連結 | 可以 |
 | `HW7.html` | 水彩風格互動網頁（主要成果） | 可以 |
 | `HW7.md` | 題目中英對照與作業內容說明 | 可以 |
 | `HW7.png` | 英文原題圖片 | 可以 |
@@ -60,7 +62,7 @@
 ## 6. 上傳前檢查清單
 
 - [ ] `.env` 沒有被加入 Git、沒有被上傳到 Hugging Face，也沒有被打包在任何檔案裡。
-- [ ] 待上傳檔案只有 `HW7.html`、`HW7.md`、`HW7.png`、`AGENTS.md` 等允許檔案。
+- [ ] 待上傳檔案只有 `index.html`、`README.md`、`HW7.html`、`HW7.md`、`HW7.png`、`AGENTS.md`、`.gitignore` 等允許檔案。
 - [ ] 所有檔案內容中沒有任何明文 token 或機密字串。
 - [ ] `HW7.html` 本機預覽正常，圖片路徑正確，互動計算機與小測驗可正常操作。
 - [ ] GitHub 與 Hugging Face Space 分別檢查完成，兩邊都能正常開啟。
